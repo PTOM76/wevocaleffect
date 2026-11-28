@@ -9,7 +9,10 @@
     "dev": "vite",
     "build": "tsc -b && vite build",
     "lint": "tsc --noEmit",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "docs:wiki": "node scripts/docs-to-dokuwiki.mjs",
+    "docs:shots": "node scripts/screenshot.mjs",
+    "build:icons": "node scripts/build-icons.mjs"
   },
   "dependencies": {
     "@breezystack/lamejs": "^1.2.7",
