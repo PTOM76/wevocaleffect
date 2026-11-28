@@ -1,0 +1,19 @@
+{
+  "menu.file": "File",
+  "menu.openVst": "Open VST…",
+  "menu.openAudio": "Open audio file…",
+  "menu.export": "Export processed audio (WAV)",
+  "action.play": "Play",
+  "action.stop": "Stop",
+  "action.mic": "Microphone",
+  "action.bypass": "Bypass",
+  "empty.title": "Open a VST plugin",
+  "empty.hint": "Windows VST2 (.dll, 32-bit and 64-bit) and VST3 (.vst3, 64-bit) are supported. Plugins run in an emulator, so processing is heavy",
+  "status.noAudio": "Open an audio file or use the microphone",
+  "status.loading": "Loading the VST…",
+  "status.waiting": "Audio passes through until loading finishes",
+  "params.title": "Parameters",
+  "error.load": "Could not load the VST: {message}",
+  "error.process": "The VST stopped, so it is bypassed: {message}",
+  "error.mic": "Could not use the microphone"
+}

@@ -1,0 +1,19 @@
+{
+  "menu.file": "ファイル",
+  "menu.openVst": "VST を開く…",
+  "menu.openAudio": "音声ファイルを開く…",
+  "menu.export": "掛けた音を書き出す（WAV）",
+  "action.play": "再生",
+  "action.stop": "停止",
+  "action.mic": "マイク",
+  "action.bypass": "素通し",
+  "empty.title": "VST を開いてください",
+  "empty.hint": "VST2（.dll、32 ビットと 64 ビット）と VST3（.vst3、64 ビット）の Windows 版に対応しています。エミュレーターで動かすため、処理は重くなります",
+  "status.noAudio": "音声ファイルを開くか、マイクを使用してください",
+  "status.loading": "VST を読み込んでいます…",
+  "status.waiting": "読み込みが終わるまで素通しで鳴ります",
+  "params.title": "つまみ",
+  "error.load": "VST を読み込めませんでした: {message}",
+  "error.process": "VST が止まったため、素通しにしました: {message}",
+  "error.mic": "マイクを使用できませんでした"
+}
