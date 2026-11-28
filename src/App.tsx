@@ -1,19 +1,26 @@
-// 画面。FX の列（WeVocal プラグイン、WebAudio Modules、VST）を組み、音声ファイルかマイクの音に掛けて鳴らす。列とプラグインの管理は wevocal-lib の部品
+// 画面。FX の列（WeVocal プラグイン、WebAudio Modules、VST）を組み、音声ファイルかマイクの音に掛けて鳴らす。並びと形は WeVocalConverter と同じ（メニュー、操作の帯、設定、ヘルプ）
 import { useEffect, useRef, useState } from 'react'
-import { Alert, Box, Button, DialogContent, Typography } from '@mui/material'
-import { faMicrophone, faPlay, faPowerOff, faSliders, faStop, faWaveSquare } from '@fortawesome/free-solid-svg-icons'
+import { Alert, Box, Button, Link, Paper, Snackbar, Stack, Typography } from '@mui/material'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
-import { AppHeader, FULL_HEIGHT, HeaderIcon, StatusBar, StatusItem, WindowDialog, pevenFont, useFilePicker, type MenuGroup } from 'pevenmui'
-import { findPlugin, type FxSlot } from 'wevocal-lib'
-import { FxChainDialog, PluginManager } from 'wevocal-lib/react'
+import { faDownload, faFileArrowUp, faFolderOpen, faMicrophone, faPlay, faSliders, faStop } from '@fortawesome/free-solid-svg-icons'
+import { AboutDialog, AppHeader, LicensesDialog, ShortcutsDialog, FULL_HEIGHT, WindowModeContext, autoWindowMode, pevenFont, useFilePicker, useFilesDrop, useMobileLayout, type MenuGroup } from 'pevenmui'
+import { UpdatePrompt, checkForUpdate, formatBuild, promptUpdate } from 'pevenmui/pwa'
+import { AUDIO_ACCEPT, downloadBlob, findPlugin, type FxSlot } from 'wevocal-lib'
+import { FxChainDialog } from 'wevocal-lib/react'
 import { encodeWav, Player, renderWithFx } from './engine'
 import { app } from './appInfo'
 import { i18n, useT } from './i18n'
+import { licenseEntries } from './licenses'
+import { REPOSITORY_URL } from './links'
+import SettingsDialog from './SettingsDialog'
+import type { Settings } from './settings'
 
-const AUDIO_ACCEPT = '.wav,.mp3,.flac,.ogg,.m4a,.aac,.opus,audio/*'
-/** プラグインのカタログ（WeVocal と同じ） */
-const PLUGIN_REGISTRY = 'https://raw.githubusercontent.com/PTOM76/wevocal-plugin-pkgs/main/data/index.json'
+/** 今動いている版（バージョンとコミット） */
+const APP_BUILD = formatBuild(__APP_VERSION__, __APP_COMMIT__)
 const SLOTS_KEY = app.key('slots')
+
+/** アプリのアイコン（public/icon.svg）。GitHub Pages ではサブパスで配信されるため BASE_URL から組み立てる */
+const AppIcon = ({ size }: { size: number }) => <img src={`${import.meta.env.BASE_URL}icon.svg`} alt="" width={size} height={size} style={{ display: 'block' }} />
 
 /** 前回の列（無いか読めなければ空） */
 function loadSlots(): FxSlot[] {
@@ -25,9 +32,10 @@ function loadSlots(): FxSlot[] {
   }
 }
 
-export default function App() {
+export default function App({ settings, onSettingsChange }: { settings: Settings; onSettingsChange: (patch: Partial<Settings>) => void }) {
   const t = useT()
   const lang = i18n.useLang()
+  const mobile = useMobileLayout()
   const [slots, setSlots] = useState<FxSlot[]>(loadSlots)
   const slotsRef = useRef(slots)
   slotsRef.current = slots
@@ -39,8 +47,18 @@ export default function App() {
   const [bypass, setBypass] = useState(false)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
-  const [chainOpen, setChainOpen] = useState(true)
-  const [pluginsOpen, setPluginsOpen] = useState(false)
+  const [toast, setToast] = useState<string | null>(null)
+  const [chainOpen, setChainOpen] = useState(false)
+  const [settingsOpen, setSettingsOpen] = useState(false)
+  // 設定を開いたまま、もう一度「設定」を押したら、別の窓で開いている設定画面を手前に出す
+  const [settingsFocus, setSettingsFocus] = useState(0)
+  const openSettings = () => {
+    setSettingsOpen(true)
+    setSettingsFocus((n) => n + 1)
+  }
+  const [aboutOpen, setAboutOpen] = useState(false)
+  const [licensesOpen, setLicensesOpen] = useState(false)
+  const [shortcutsOpen, setShortcutsOpen] = useState(false)
 
   useEffect(() => {
     player.current!.setSlots(slots)
@@ -51,23 +69,26 @@ export default function App() {
     }
   }, [slots])
 
-  const openAudio = useFilePicker(AUDIO_ACCEPT, async (file) => {
-    const buffer = await player.current!.decode(await file.arrayBuffer())
-    setAudio({ name: file.name, buffer })
-    await player.current!.playBuffer(buffer)
-    setPlaying('file')
-  })
+  const openFile = async (file: File) => {
+    try {
+      const buffer = await player.current!.decode(await file.arrayBuffer())
+      setAudio({ name: file.name, buffer })
+      await player.current!.playBuffer(buffer)
+      setPlaying('file')
+    } catch {
+      setError(t('error.decode', { name: file.name }))
+    }
+  }
+  const picker = useFilePicker(AUDIO_ACCEPT, (f) => void openFile(f), t('file.audioType'))
+  // ページのどこにドロップしても開く
+  useFilesDrop((files) => files[0] && void openFile(files[0]))
 
   const exportWav = async () => {
     if (!audio) return
     setBusy(true)
     try {
       const out = await renderWithFx(audio.buffer, slotsRef.current)
-      const a = document.createElement('a')
-      a.href = URL.createObjectURL(encodeWav(out))
-      a.download = `${audio.name.replace(/\.[^.]+$/, '')} fx.wav`
-      a.click()
-      setTimeout(() => URL.revokeObjectURL(a.href), 1000)
+      downloadBlob(encodeWav(out), `${audio.name.replace(/\.[^.]+$/, '')}_fx.wav`)
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e))
     } finally {
@@ -97,22 +118,81 @@ export default function App() {
       setError(t('error.mic'))
     }
   }
+  const toggleBypass = () => {
+    player.current!.setBypass(!bypass)
+    setBypass(!bypass)
+  }
 
+  // Ctrl+O で開く、Space で再生と停止（入力欄やダイアログでは効かせない）
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (document.querySelector('[role="dialog"]') || (e.target as HTMLElement | null)?.closest('input, textarea, select')) return
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'o') {
+        e.preventDefault()
+        picker.open()
+      } else if (e.key === ' ' && !e.ctrlKey && !e.metaKey) {
+        e.preventDefault()
+        void togglePlay()
+      }
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  })
+
+  // 新しい版があれば、右下の通知（UpdatePrompt）からそのまま更新できる。ここでは結果だけを知らせる
+  const checkUpdate = () =>
+    void checkForUpdate().then((r) => {
+      if (r.kind === 'found') return promptUpdate(r.build)
+      setToast(t(`update.${r.kind}`))
+    })
+
+  const fxEntries = [
+    { label: t('menu.chain'), onClick: () => setChainOpen(true) },
+    { label: t('menu.bypass'), checked: bypass, onClick: toggleBypass },
+  ]
+  // WeVocalSynth と同じ並び。設定はファイルに、更新の確認はヘルプに置く
   const menus: MenuGroup[] = [
     {
       label: t('menu.file'),
       accessKey: 'F',
       entries: [
-        { label: t('menu.openAudio'), onClick: openAudio.open },
+        { label: t('menu.openAudio'), shortcut: 'Ctrl+O', onClick: picker.open },
+        { divider: true },
+        { label: t('menu.export'), disabled: !audio || busy, onClick: () => void exportWav() },
+        { divider: true },
+        { label: t('menu.settings'), onClick: openSettings },
+      ],
+    },
+    { label: t('menu.fx'), accessKey: 'X', entries: fxEntries },
+    {
+      label: t('menu.help'),
+      accessKey: 'H',
+      entries: [
+        { label: t('menu.shortcuts'), onClick: () => setShortcutsOpen(true) },
+        { divider: true },
+        { label: t('menu.checkUpdate'), onClick: checkUpdate },
+        { label: t('menu.licenses'), onClick: () => setLicensesOpen(true) },
+        { label: t('menu.about'), onClick: () => setAboutOpen(true) },
+      ],
+    },
+  ]
+  // スマホの ⋮ は WeVocalSynth と同じく、設定をヘルプに置き、ショートカット一覧は出さない
+  const mobileMenus: MenuGroup[] = [
+    {
+      label: t('menu.file'),
+      entries: [
+        { label: t('menu.openAudio'), onClick: picker.open },
         { label: t('menu.export'), disabled: !audio || busy, onClick: () => void exportWav() },
       ],
     },
+    { label: t('menu.fx'), entries: fxEntries },
     {
-      label: t('menu.fx'),
-      accessKey: 'X',
+      label: t('menu.help'),
       entries: [
-        { label: t('menu.chain'), onClick: () => setChainOpen(true) },
-        { label: t('menu.plugins'), onClick: () => setPluginsOpen(true) },
+        { label: t('menu.settings'), onClick: openSettings },
+        { label: t('menu.checkUpdate'), onClick: checkUpdate },
+        { label: t('menu.licenses'), onClick: () => setLicensesOpen(true) },
+        { label: t('menu.about'), onClick: () => setAboutOpen(true) },
       ],
     },
   ]
@@ -123,64 +203,101 @@ export default function App() {
   })
 
   return (
-    <Box sx={{ height: FULL_HEIGHT, display: 'flex', flexDirection: 'column', bgcolor: 'background.default' }}>
-      <AppHeader
-        icon={<FontAwesomeIcon icon={faWaveSquare} />}
-        menus={menus}
-        actions={() => (
-          <>
-            <HeaderIcon title={t(playing === 'file' ? 'action.stop' : 'action.play')} icon={playing === 'file' ? faStop : faPlay} disabled={!audio && playing !== 'file'} onClick={() => void togglePlay()} />
-            <HeaderIcon title={t('action.mic')} icon={faMicrophone} onClick={() => void toggleMic()} />
-            <HeaderIcon
-              title={t('action.bypass')}
-              icon={faPowerOff}
-              onClick={() => {
-                player.current!.setBypass(!bypass)
-                setBypass(!bypass)
-              }}
-            />
-            <HeaderIcon title={t('menu.chain')} icon={faSliders} onClick={() => setChainOpen(true)} />
-          </>
-        )}
-      />
-      {openAudio.input}
-      <Box sx={{ flex: 1, minHeight: 0, overflow: 'auto', p: 2, display: 'flex', flexDirection: 'column', gap: 2 }}>
-        {error && (
-          <Alert severity="error" onClose={() => setError(null)}>
-            {error}
-          </Alert>
-        )}
-        <Box sx={{ m: 'auto', textAlign: 'center', maxWidth: 520 }}>
-          <Typography sx={{ fontSize: pevenFont('xl'), mb: 1 }}>{slots.length ? names.join(' → ') : t('empty.title')}</Typography>
-          <Typography sx={{ fontSize: pevenFont('base'), color: 'text.secondary', mb: 2 }}>{t('empty.hint')}</Typography>
-          <Box sx={{ display: 'flex', gap: 1, justifyContent: 'center' }}>
-            <Button onClick={() => setChainOpen(true)}>{t('menu.chain')}</Button>
-            <Button onClick={openAudio.open}>{t('menu.openAudio')}</Button>
-            <Button onClick={() => void toggleMic()}>{t('action.mic')}</Button>
+    <WindowModeContext.Provider value={settings.dialogWindow === 'auto' ? autoWindowMode() : settings.dialogWindow}>
+      <Box sx={{ height: FULL_HEIGHT, display: 'flex', flexDirection: 'column', overflow: 'hidden', bgcolor: 'background.default' }}>
+        <AppHeader title="WeVocalEffect" icon={<AppIcon size={16} />} menus={mobile ? mobileMenus : menus} />
+        {picker.input}
+
+        {/* 操作の帯: FX の列と、再生、マイク、素通し、書き出し */}
+        <Paper square elevation={0} sx={{ px: 2, py: 1, display: 'flex', alignItems: 'center', columnGap: 2, rowGap: 1, flexWrap: 'wrap', borderBottom: 1, borderColor: 'divider' }}>
+          <Button size="small" startIcon={<FontAwesomeIcon icon={faSliders} />} onClick={() => setChainOpen(true)}>
+            {t('menu.chain')}
+          </Button>
+          <Typography sx={{ fontSize: pevenFont('base'), color: 'text.secondary', minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', flex: 1 }}>{slots.length ? names.join(' → ') : t('chain.empty')}</Typography>
+          <Box sx={{ display: 'flex', gap: 1, ml: mobile ? 0 : 'auto' }}>
+            <Button size="small" variant={playing === 'file' ? 'outlined' : 'text'} disabled={!audio} startIcon={<FontAwesomeIcon icon={playing === 'file' ? faStop : faPlay} />} onClick={() => void togglePlay()}>
+              {t(playing === 'file' ? 'action.stop' : 'action.play')}
+            </Button>
+            <Button size="small" variant={playing === 'mic' ? 'outlined' : 'text'} startIcon={<FontAwesomeIcon icon={faMicrophone} />} onClick={() => void toggleMic()}>
+              {t('action.mic')}
+            </Button>
+            <Button size="small" variant={bypass ? 'outlined' : 'text'} onClick={toggleBypass}>
+              {t('menu.bypass')}
+            </Button>
+            <Button size="small" disabled={!audio || busy} startIcon={<FontAwesomeIcon icon={faDownload} />} onClick={() => void exportWav()}>
+              {t('action.export')}
+            </Button>
           </Box>
+        </Paper>
+
+        <Box component="main" sx={{ flex: 1, minHeight: 0, overflowY: 'auto', p: 2, display: 'flex', flexDirection: 'column', gap: 2 }}>
+          {error && (
+            <Alert severity="error" className="selectable" onClose={() => setError(null)}>
+              {error}
+            </Alert>
+          )}
+          {audio || playing === 'mic' ? (
+            <Stack spacing={1} sx={{ flex: 1, alignItems: 'center', justifyContent: 'center', textAlign: 'center' }}>
+              <Typography sx={{ fontSize: pevenFont('lg') }}>{playing === 'mic' ? t('action.mic') : audio!.name}</Typography>
+              <Typography variant="body2" color="text.secondary">
+                {bypass ? t('status.bypass') : playing ? t('status.playing') : t('status.stopped')}
+              </Typography>
+            </Stack>
+          ) : (
+            // ファイルを開く前の画面（WeVocalSynth の EmptyState と同じ形）
+            <Stack spacing={2} sx={{ flex: 1, alignItems: 'center', justifyContent: 'center', textAlign: 'center' }}>
+              <Box sx={{ color: 'text.secondary', fontSize: 40 }}>
+                <FontAwesomeIcon icon={faFileArrowUp} />
+              </Box>
+              <Typography variant="body2" color="text.secondary" sx={{ maxWidth: 520 }}>
+                {t('empty.hint')}
+              </Typography>
+              <Box sx={{ display: 'flex', gap: 1 }}>
+                <Button variant="contained" startIcon={<FontAwesomeIcon icon={faFolderOpen} />} onClick={picker.open}>
+                  {t('empty.choose')}
+                </Button>
+                <Button startIcon={<FontAwesomeIcon icon={faMicrophone} />} onClick={() => void toggleMic()}>
+                  {t('action.mic')}
+                </Button>
+              </Box>
+            </Stack>
+          )}
         </Box>
       </Box>
-      <StatusBar>
-        <StatusItem secondary>{busy ? t('status.exporting') : audio ? audio.name : t('status.noAudio')}</StatusItem>
-        {bypass && <StatusItem secondary>{t('action.bypass')}</StatusItem>}
-      </StatusBar>
-      <FxChainDialog
-        t={t}
-        lang={lang}
-        open={chainOpen}
-        name={t('chain.name')}
-        slots={slots}
-        dev={false}
-        onChange={(next) => setSlots(next)}
-        playing={playing !== null}
-        onTogglePlay={() => void togglePlay()}
-        onClose={() => setChainOpen(false)}
+
+      <FxChainDialog t={t} lang={lang} open={chainOpen} name={t('chain.name')} slots={slots} onChange={(next) => setSlots(next)} playing={playing !== null} onTogglePlay={() => void togglePlay()} onClose={() => setChainOpen(false)} />
+      <SettingsDialog open={settingsOpen} focusSignal={settingsFocus} onClose={() => setSettingsOpen(false)} settings={settings} onChange={onSettingsChange} />
+      <LicensesDialog open={licensesOpen} onClose={() => setLicensesOpen(false)} title={t('menu.licenses')} intro={t('licenses.intro')} entries={licenseEntries()} />
+      <AboutDialog
+        open={aboutOpen}
+        onClose={() => setAboutOpen(false)}
+        icon={<AppIcon size={56} />}
+        name="WeVocalEffect"
+        rows={[
+          [t('about.version'), <span className="selectable">{APP_BUILD}</span>],
+          [t('about.author'), app.author],
+          [
+            'GitHub',
+            <Link className="selectable" href={REPOSITORY_URL} target="_blank" rel="noopener noreferrer">
+              {REPOSITORY_URL.replace('https://', '')}
+            </Link>,
+          ],
+          [t('about.license'), t('about.licenseText')],
+        ]}
       />
-      <WindowDialog open={pluginsOpen} onClose={() => setPluginsOpen(false)} title={t('menu.plugins')} name="plugins" width={720} height={560} dialogProps={{ fullWidth: true, maxWidth: 'md' }}>
-        <DialogContent>
-          <PluginManager t={t} lang={lang} vst registryUrl={PLUGIN_REGISTRY} catalogText={(key) => t(key)} />
-        </DialogContent>
-      </WindowDialog>
-    </Box>
+      <ShortcutsDialog
+        open={shortcutsOpen}
+        onClose={() => setShortcutsOpen(false)}
+        title={t('menu.shortcuts')}
+        rows={[
+          ['Ctrl+O', t('shortcuts.open')],
+          ['Space', t('shortcuts.play')],
+          [t('shortcuts.drop'), t('shortcuts.dropDesc')],
+          ['Alt / F10', t('shortcuts.menu')],
+        ]}
+      />
+      <UpdatePrompt build={APP_BUILD} devUpdates={settings.devUpdates} />
+      <Snackbar open={!!toast} autoHideDuration={3000} onClose={() => setToast(null)} message={toast} />
+    </WindowModeContext.Provider>
   )
 }
