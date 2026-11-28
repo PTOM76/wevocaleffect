@@ -16,6 +16,8 @@ const pevenmui = local('pevenmui', '../wevocalsynth/pevenmui', 'src/index.ts')
 const wevocalLib = local('wevocal-lib', '../wevocalsynth/wevocal-lib', 'web/src/index.ts')
 
 export default defineConfig({
+  // GitHub Pages では /<リポジトリ名>/ に置く（ワークフローが渡す）
+  base: process.env.BASE_PATH ?? '/',
   resolve: {
     alias: [
       { find: /^pevenmui$/, replacement: resolve(pevenmui, 'src/index.ts') },
