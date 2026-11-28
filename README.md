@@ -2,7 +2,7 @@
 WeVocalEffectは、Webブラウザ上で音声にVST/WAM/WeVocalプラグインのエフェクトをかけるツールである。<br />
 [wevocal-vstbridge](https://github.com/PTOM76/wevocal-vstbridge)（VSTをWebAssemblyのエミュレーターで動かすライブラリ）の試験用ツールである。
 
-- https://
+- https://wevocaleffect.pitan76.net/
 
 ## できること
 - VST2（.dll、32ビットと 64ビット）と VST3（.vst3、64ビット）の Windows版VSTプラグインを開く
