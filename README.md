@@ -4,6 +4,8 @@ WeVocalEffectは、Webブラウザ上で音声にVST/WAM/WeVocalプラグイン�
 
 - https://wevocaleffect.pitan76.net/
 
+これ使うよりは https://wevocalstudio.pitan76.net/ か https://wevocalsynth.pitan76.net/ をオススメします。
+
 ## できること
 - VST2（.dll、32ビットと 64ビット）と VST3（.vst3、64ビット）の Windows版VSTプラグインを開く
 - 標準のエフェクト、導入した WeVocal プラグイン、WebAudio Modules（URL）、VST を FX の列に並べる
