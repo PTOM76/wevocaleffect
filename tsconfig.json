@@ -15,7 +15,9 @@
     "paths": {
       "pevenmui": ["../wevocalsynth/pevenmui/src/index.ts", "./pevenmui/src/index.ts"],
       "pevenmui/web": ["../wevocalsynth/pevenmui/src/web/index.ts", "./pevenmui/src/web/index.ts"],
-      "wevocal-vstbridge": ["../wevocal-vstbridge/web/api.ts", "./wevocal-vstbridge/web/api.ts"]
+      "pevenmui/debug": ["../wevocalsynth/pevenmui/src/debug/index.ts", "./pevenmui/src/debug/index.ts"],
+      "wevocal-lib/react": ["../wevocalsynth/wevocal-lib/web/src/react/index.ts", "./wevocal-lib/web/src/react/index.ts"],
+      "wevocal-lib": ["../wevocalsynth/wevocal-lib/web/src/index.ts", "./wevocal-lib/web/src/index.ts"]
     },
     "strict": true,
     "noUnusedLocals": true,

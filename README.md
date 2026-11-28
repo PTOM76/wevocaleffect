@@ -1,25 +1,25 @@
-# WeVocal Effect
+# WeVocalEffect
+WeVocalEffectは、Webブラウザ上で音声にVST/WAM/WeVocalプラグインのエフェクトをかけるツールである。<br />
+[wevocal-vstbridge](https://github.com/PTOM76/wevocal-vstbridge)（VSTをWebAssemblyのエミュレーターで動かすライブラリ）の試験用ツールである。
 
-VST を 1 つ読み込み、マイクや音声ファイルに掛けるブラウザのアプリ。[wevocal-vstbridge](https://github.com/PTOM76/wevocal-vstbridge)（Windows の VST を WebAssembly のエミュレーターで動かすライブラリ）の試験用で、画面は [PevenMUI](https://github.com/PTOM76/pevenmui) で作る。
+- https://
 
 ## できること
-
-- VST2（.dll、32 ビットと 64 ビット）と VST3（.vst3、64 ビット）の Windows 版を開く
-- VST 自身の画面と、つまみの一覧で値を変える
+- VST2（.dll、32ビットと 64ビット）と VST3（.vst3、64ビット）の Windows版VSTプラグインを開く
+- 標準のエフェクト、導入した WeVocal プラグイン、WebAudio Modules（URL）、VST を FX の列に並べる
+- プラグイン自身の画面と、つまみの一覧で値を変える
 - 音声ファイルをくり返し再生するか、マイクの音を通して聞く。素通しに切り替えて比べる
-- 音声ファイルに掛けた音を WAV で書き出す
+- 音声ファイルにかけた音をWAVファイルとして書き出す
 
-エミュレーターで動かすため、処理は重い。動かない VST もある。
+エミュレーターで動かすため、処理は重く、すべてのVSTプラグインが動作することを保証するものではない。
 
 ## 開発
-
 ```bash
 npm install
 npm run dev
 ```
 
-PevenMUI は `../wevocalsynth/pevenmui`、wevocal-vstbridge は `../wevocal-vstbridge` を使用する（vite.config.ts と tsconfig.json）。wevocal-vstbridge は `web/` に wasm を用意しておく（wevocal-vstbridge で `./build-wasm.sh` と `node scripts/export-to-lib.mjs`）。
+PevenMUI は `../wevocalsynth/pevenmui`、wevocal-lib（プラグインの仕組みと FX の列の画面。VST は wevocal-vstbridge の写しを含む）は `../wevocalsynth/wevocal-lib` を使用する（vite.config.ts と tsconfig.json）。
 
-## ライセンス
-
-MIT
+## License
+This project is licensed under the MIT License. (WeVocal VSTBridge is licensed under the MPL-2.0)

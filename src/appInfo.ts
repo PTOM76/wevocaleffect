@@ -3,7 +3,7 @@ import { defineApp } from 'pevenmui';
 
 export const app = defineApp({
   id: 'wevocaleffect',
-  name: 'WeVocal Effect',
+  name: 'WeVocalEffect',
   description: 'VST を 1 つ読み込み、マイクや音声ファイルに掛けるブラウザのアプリ',
   author: 'PitaQ',
   repository: 'https://github.com/PTOM76/wevocaleffect',
