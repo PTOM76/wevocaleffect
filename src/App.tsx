@@ -11,7 +11,7 @@ import { encodeWav, Player, renderWithFx } from './engine'
 import { app } from './appInfo'
 import { i18n, useT } from './i18n'
 import { licenseEntries } from './licenses'
-import { REPOSITORY_URL } from './links'
+import { openExternal, REPOSITORY_URL, USER_GUIDE_URL } from './links'
 import SettingsDialog from './SettingsDialog'
 import type { Settings } from './settings'
 
@@ -168,6 +168,7 @@ export default function App({ settings, onSettingsChange }: { settings: Settings
       label: t('menu.help'),
       accessKey: 'H',
       entries: [
+        { label: t('menu.userGuide'), onClick: () => openExternal(USER_GUIDE_URL) },
         { label: t('menu.shortcuts'), onClick: () => setShortcutsOpen(true) },
         { divider: true },
         { label: t('menu.checkUpdate'), onClick: checkUpdate },
@@ -190,6 +191,7 @@ export default function App({ settings, onSettingsChange }: { settings: Settings
       label: t('menu.help'),
       entries: [
         { label: t('menu.settings'), onClick: openSettings },
+        { label: t('menu.userGuide'), onClick: () => openExternal(USER_GUIDE_URL) },
         { label: t('menu.checkUpdate'), onClick: checkUpdate },
         { label: t('menu.licenses'), onClick: () => setLicensesOpen(true) },
         { label: t('menu.about'), onClick: () => setAboutOpen(true) },

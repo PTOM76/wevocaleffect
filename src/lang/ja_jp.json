@@ -163,5 +163,6 @@
   "status.stopped": "停止しています",
   "update.latest": "最新の版です",
   "update.unsupported": "この環境では更新を確認できません",
-  "update.failed": "更新を確認できませんでした"
+  "update.failed": "更新を確認できませんでした",
+  "menu.userGuide": "ユーザーガイド"
 }

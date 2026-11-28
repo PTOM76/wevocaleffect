@@ -163,5 +163,6 @@
   "status.stopped": "Stopped",
   "update.latest": "You have the latest version",
   "update.unsupported": "Updates cannot be checked in this environment",
-  "update.failed": "Could not check for updates"
+  "update.failed": "Could not check for updates",
+  "menu.userGuide": "User guide"
 }
